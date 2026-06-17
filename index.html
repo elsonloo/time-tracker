@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time Tracker Calendar</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+body{font-family:var(--font-sans);background:#f8fafc;padding:1rem}
+.app{max-width:1000px;margin:0 auto;padding:.75rem 0 2rem}
+.summary-bar{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;background-color:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+.sb-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.85rem}
+.sb-week{font-size:11px;color:var(--color-text-secondary);margin-bottom:2px}
+.sb-title{font-size:17px;font-weight:500;color:var(--color-text-primary)}
+.pills{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.pill{font-size:11px;padding:2px 9px;border-radius:20px;font-weight:500}
+.pill-base{background:#E1F5EE;color:#085041}
+.pill-carry{background:#E6F1FB;color:#0C447C}
+.pill-ot{background:#FCEBEB;color:#791F1F}
+.big-bar{height:10px;background:var(--color-background-secondary);border-radius:5px;overflow:hidden;position:relative;border:0.5px solid var(--color-border-tertiary);margin-bottom:4px}
+.big-bar-fill{height:100%;border-radius:5px;transition:width .4s}
+.carry-mark{position:absolute;top:0;bottom:0;width:1.5px;background:var(--color-border-primary)}
+.bar-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);margin-bottom:.85rem}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.55rem .7rem;background-color:#f1f5f9}
+.stat-l{font-size:11px;color:var(--color-text-secondary);margin-bottom:2px}
+.stat-v{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text-primary)}
+.sv-green{color:#0F6E56}.sv-blue{color:#185FA5}.sv-red{color:#A32D2D}.sv-amber{color:#854F0B}
+.tabs{display:flex;gap:5px;margin-bottom:1rem;flex-wrap:wrap}
+.tab-btn{padding:6px 14px;border:0.5px solid #cbd5e1;border-radius:var(--border-radius-md);background:#fff;cursor:pointer;font-size:13px;color:var(--color-text-secondary);display:inline-flex;align-items:center;gap:6px}
+.tab-btn.active{background:#0f172a;color:#fff;border-color:#0f172a}
+.panel{display:none}.panel.active{display:block}
+.section-label{font-size:11px;color:var(--color-text-secondary);letter-spacing:.05em;margin-bottom:.5rem;margin-top:1rem}
+.section-label:first-child{margin-top:0}
+.proj-card{background:#fff;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:.5rem;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+.proj-hdr{display:flex;align-items:center;gap:9px;margin-bottom:.55rem}
+.pdot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.pname{font-size:14px;font-weight:500;color:var(--color-text-primary);flex:1}
+.palloc-row{display:flex;align-items:center;gap:5px}
+.palloc-inp{width:54px;padding:3px 6px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:12px;text-align:center}
+.del-btn{width:26px;height:26px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--color-text-secondary);font-size:14px}
+.del-btn:hover{border-color:#E24B4A;color:#E24B4A}
+.pbar{height:4px;background:var(--color-border-tertiary);border-radius:2px;overflow:hidden;margin-bottom:.6rem}
+.pbar-fill{height:100%;border-radius:2px;transition:width .3s}
+.pmeta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:.65rem}
+.pm-v{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text-primary)}
+.pm-l{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+.timer-row{display:flex;align-items:center;gap:7px;padding:.45rem .75rem;background:var(--color-background-secondary);border-radius:var(--border-radius-md);margin-bottom:5px;background-color:#f1f5f9}
+.tdisp{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;font-family:var(--font-mono);color:var(--color-text-primary);min-width:72px}
+.tbtn{padding:3px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:#fff;cursor:pointer;font-size:12px;color:var(--color-text-secondary)}
+.tbtn.start{border-color:#1D9E75;color:#1D9E75}.tbtn.stop{border-color:#E24B4A;color:#E24B4A}
+.manual-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.manual-row label{font-size:12px;color:var(--color-text-secondary)}
+.mini-inp{width:48px;padding:3px 5px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:12px;text-align:center}
+.cal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.cal-month{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.cal-nav{display:flex;align-items:center;gap:7px}
+.icon-btn{width:28px;height:28px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--color-text-secondary);font-size:14px}
+.icon-btn:hover{background:var(--color-background-secondary)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-dow{font-size:10px;color:var(--color-text-secondary);text-align:center;padding:3px 0;letter-spacing:.03em}
+.cal-day{min-height:64px;background:#fff;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:4px;cursor:pointer;transition:border-color .15s;box-shadow:0 1px 1px rgba(0,0,0,0.02)}
+.cal-day:hover{border-color:var(--color-border-primary)}
+.cal-day.other{opacity:.35;pointer-events:none}
+.cal-day.weekend{background:#f1f5f9}
+.cal-day.today{border-color:#1D9E75}
+.cal-day.open{border:1.5px solid #185FA5}
+.day-num{font-size:10px;font-weight:500;color:var(--color-text-secondary);margin-bottom:2px}
+.cal-day.today .day-num{color:#1D9E75}
+.day-chips{display:flex;flex-direction:column;gap:2px}
+.day-chip{font-size:9px;padding:1px 3px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-mini-bar{height:3px;background:var(--color-border-tertiary);border-radius:2px;margin-top:3px;overflow:hidden}
+.day-mini-fill{height:100%;border-radius:2px}
+.drawer{background:#fff;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:.75rem;box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+.drawer-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}
+.dtitle{font-size:14px;font-weight:500;color:var(--color-text-primary)}
+.close-btn{width:26px;height:26px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--color-text-secondary);font-size:14px}
+.drow{display:flex;align-items:center;gap:8px;padding:.4rem 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.drow:last-of-type{border-bottom:none}
+.ddot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dname{font-size:13px;color:var(--color-text-primary);flex:1}
+.dinp{width:44px;padding:3px 4px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:#f1f5f9;color:var(--color-text-primary);font-size:12px;text-align:center}
+.dinp:focus{outline:none;border-color:var(--color-border-primary);background:#fff}
+.dunit{font-size:11px;color:var(--color-text-secondary)}
+.save-btn{padding:5px 14px;background:#0f172a;color:#fff;border:none;border-radius:var(--border-radius-md);cursor:pointer;font-size:12px;margin-top:.7rem}
+.add-box{background:#fff;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+.add-box h3{font-size:14px;font-weight:500;color:var(--color-text-primary);margin-bottom:.7rem;display:flex;align-items:center;gap:6px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-col{display:flex;flex-direction:column;gap:4px}
+.form-col label{font-size:12px;color:var(--color-text-secondary)}
+.form-col input{padding:6px 9px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:#fff;color:var(--color-text-primary);font-size:13px}
+.add-btn-main{padding:6px 16px;background:#0f172a;color:#fff;border:none;border-radius:var(--border-radius-md);cursor:pointer;font-size:13px}
+.swatches{display:flex;gap:5px;flex-wrap:wrap}
+.swatch{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.swatch.sel{border-color:var(--color-text-primary)}
+.empty-state{text-align:center;padding:2rem 1rem;color:var(--color-text-secondary);font-size:13px}
+.wk-row-label{font-size:10px;color:var(--color-text-secondary);padding:4px 0 1px;letter-spacing:.04em;display:flex;align-items:center;gap:5px;grid-column:1/-1}
+.wk-badge{font-size:10px;padding:1px 6px;border-radius:10px;font-weight:500}
+.wk-carry{background:#E6F1FB;color:#0C447C}
+.wk-ot{background:#FCEBEB;color:#791F1F}
+.sum-week-card{background:#fff;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:.85rem 1rem;margin-bottom:.5rem;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+.swc-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.swc-range{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.swc-badges{display:flex;gap:4px}
+.swc-bar-wrap{margin-bottom:.65rem}
+.swc-bar{height:7px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden;border:0.5px solid var(--color-border-tertiary);position:relative}
+.swc-bar-fill{height:100%;border-radius:4px}
+.swc-carry-mark{position:absolute;top:0;bottom:0;width:1px;background:var(--color-border-primary)}
+.swc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:.65rem}
+.swc-stat{font-size:11px;color:var(--color-text-secondary)}
+.swc-stat-v{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text-primary);margin-bottom:1px}
+.proj-breakdown{display:flex;flex-direction:column;gap:4px}
+.pb-row{display:flex;align-items:center;gap:7px}
+.pb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.pb-name{font-size:12px;color:var(--color-text-secondary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-bar-wrap{flex:2;height:5px;background:var(--color-border-tertiary);border-radius:3px;overflow:hidden}
+.pb-bar-fill{height:100%;border-radius:3px}
+.pb-val{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text-primary);min-width:36px;text-align:right}
+.sum-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem}
+.sum-total-card{background:#e2e8f0;border-radius:var(--border-radius-md);padding:.7rem .85rem}
+.stc-l{font-size:11px;color:var(--color-text-secondary);margin-bottom:3px}
+.stc-v{font-size:20px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text-primary)}
+.proj-summary-card{background:#fff;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:.85rem 1rem;margin-bottom:.5rem;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+.psc-hdr{display:flex;align-items:center;gap:8px;margin-bottom:.6rem}
+.psc-name{font-size:14px;font-weight:500;color:var(--color-text-primary);flex:1}
+.psc-total{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.psc-bar{height:5px;background:var(--color-border-tertiary);border-radius:3px;overflow:hidden;margin-bottom:.5rem}
+.psc-bar-fill{height:100%;border-radius:3px}
+.psc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.psc-sv{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--color-text-primary)}
+.psc-sl{font-size:11px;color:var(--color-text-secondary);margin-top:1px}
+.sum-scope{display:flex;align-items:center;gap:6px;margin-bottom:1rem}
+.scope-btn{padding:4px 11px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:#fff;cursor:pointer;font-size:12px;color:var(--color-text-secondary)}
+.scope-btn.active{background:#f1f5f9;border-color:#cbd5e1;color:var(--color-text-primary);font-weight:500}
+
+/* EXPORT CENTER CUSTOM STYLES */
+.btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.exp-btn { padding: 6px 14px; border-radius: var(--border-radius-md); border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; color: #334155; font-weight: 500; transition: all 0.15s; }
+.exp-btn:hover { background: #f8fafc; border-color: #94a3b8; color: #0f172a; }
+.exp-btn.danger { border-color: #fee2e2; color: #991b1b; }
+.exp-btn.danger:hover { background: #fef2f2; border-color: #fca5a5; }
+</style>
+
+<h2 class="sr-only">14-hour weekly time tracker with summary, projects, calendar and carry-over tracking</h2>
+<div class="app">
+
+<div class="summary-bar">
+  <div class="sb-top">
+    <div><div class="sb-week" id="sbWeek">—</div><div class="sb-title">This week</div></div>
+    <div class="pills" id="sbPills"></div>
+  </div>
+  <div class="bar-labels"><span id="blLeft">0h used</span><span id="blRight">14h available</span></div>
+  <div class="big-bar" id="bigBar"><div class="big-bar-fill" id="bigFill" style="width:0%"></div><div class="carry-mark" id="cMark" style="display:none"></div></div>
+  <div style="margin-top:.75rem"></div>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-l">Base budget</div><div class="stat-v">14h</div></div>
+    <div class="stat"><div class="stat-l">Carried over</div><div class="stat-v sv-blue" id="stCarry">0h</div></div>
+    <div class="stat"><div class="stat-l">Used this week</div><div class="stat-v sv-green" id="stUsed">0h</div></div>
+    <div class="stat"><div class="stat-l" id="stLastL">Remaining</div><div class="stat-v" id="stLastV">14h</div></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('summary')"><i class="ti ti-chart-bar" aria-hidden="true"></i> Summary</button>
+  <button class="tab-btn" onclick="switchTab('projects')"><i class="ti ti-list" aria-hidden="true"></i> Projects</button>
+  <button class="tab-btn" onclick="switchTab('calendar')"><i class="ti ti-calendar" aria-hidden="true"></i> Calendar</button>
+  <button class="tab-btn" onclick="switchTab('add')"><i class="ti ti-settings" aria-hidden="true"></i> Setup & Data</button>
+</div>
+
+<div class="panel active" id="panel-summary">
+  <div id="summaryContent"></div>
+</div>
+
+<div class="panel" id="panel-projects">
+  <div id="projList"></div>
+</div>
+
+<div class="panel" id="panel-calendar">
+  <div id="dayDrawer" style="display:none"></div>
+  <div class="cal-hdr">
+    <div class="cal-nav">
+      <button class="icon-btn" onclick="changeMonth(-1)" aria-label="Prev"><i class="ti ti-chevron-left"></i></button>
+      <span class="cal-month" id="calLabel">—</span>
+      <button class="icon-btn" onclick="changeMonth(1)" aria-label="Next"><i class="ti ti-chevron-right"></i></button>
+    </div>
+    <span style="font-size:11px;color:var(--color-text-secondary)">Click any day to log hours</span>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+</div>
+
+<div class="panel" id="panel-add">
+  <div class="add-box">
+    <h3><i class="ti ti-plus"></i> New project</h3>
+    <div class="form-row">
+      <div class="form-col"><label>Project name</label><input type="text" id="newName" placeholder="e.g. Brand identity"/></div>
+      <div class="form-col"><label>Weekly hours allocated</label><input type="number" id="newAlloc" placeholder="e.g. 8" min="0" step="0.5"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-col"><label>Color</label><div class="swatches" id="swatches"></div></div>
+    </div>
+    <button class="add-btn-main" onclick="addProject()">Add project</button>
+  </div>
+
+  <div class="add-box">
+    <h3><i class="ti ti-database-share"></i> Import & Export Center</h3>
+    <p style="font-size:12px; color:var(--color-text-secondary); margin-bottom:12px; line-height:1.4;">Export your database logs to save a manual spreadsheet-compatible tracking backup, or import an old file onto this device.</p>
+    <div class="btn-row">
+      <button class="exp-btn" onclick="exportDataJson()"><i class="ti ti-download"></i> Export Data (.json)</button>
+      <button class="exp-btn" onclick="document.getElementById('hiddenFileInput').click()"><i class="ti ti-upload"></i> Import Backup File</button>
+      <button class="exp-btn danger" onclick="clearAllData()"><i class="ti ti-trash"></i> Wipe All Stored Cache</button>
+      <input type="file" id="hiddenFileInput" style="display:none;" accept=".json" onchange="importDataJson(event)">
+    </div>
+  </div>
+
+  <div style="background:#e2e8f0;border-radius:var(--border-radius-lg);padding:.85rem 1rem;border:0.5px solid var(--color-border-tertiary)">
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:.3rem">Budget logic</div>
+    <div style="font-size:13px;color:var(--color-text-primary);line-height:1.6">14h base + unused from last week (capped at 14h) = available pool. Overtime flagged in red. Carry-over calculated automatically each Monday.</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const COLORS=['#1D9E75','#185FA5','#BA7517','#A32D2D','#533BAB','#D4537E','#0F6E56','#888780'];
+const MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MOS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const BASE=14*3600,MAX_CARRY=14*3600;
+
+let selColor=COLORS[0];
+const swEl=document.getElementById('swatches');
+COLORS.forEach(c=>{
+  const s=document.createElement('div');s.className='swatch'+(c===selColor?' sel':'');s.style.background=c;
+  s.onclick=()=>{selColor=c;document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('sel'));s.classList.add('sel');};
+  swEl.appendChild(s);
+});
+
+let S={projects:[],logs:{},timers:{},weekHistory:{},cm:new Date().getMonth(),cy:new Date().getFullYear(),openDay:null,sumScope:'4w'};
+try{const r=localStorage.getItem('tt14h_v2');if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+function save(){try{localStorage.setItem('tt14h_v2',JSON.stringify(S));}catch(e){}}
+
+function dk(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2, '0')+'-'+String(d.getDate()).padStart(2,'0');}
+function hms(s){return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor((s%3600)/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function fh(s){return (Math.round(s/360)/10).toFixed(1)+'h';}
+function getMon(d){const t=new Date(d);const dow=(t.getDay()+6)%7;t.setDate(t.getDate()-dow);t.setHours(0,0,0,0);return t;}
+function wkKey(d){return dk(getMon(d));}
+function wkDaysFrom(mon){return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d;});}
+function logSecs(pid,ds){return (S.logs[pid]||{})[ds]||0;}
+function wkUsedSecs(wk){const m=new Date(wk+'T00:00:00');return wkDaysFrom(m).reduce((a,d)=>a+S.projects.reduce((b,p)=>b+logSecs(p.id,dk(d)),0),0);}
+function wkUsedForProj(pid,wk){const m=new Date(wk+'T00:00:00');return wkDaysFrom(m).reduce((a,d)=>a+logSecs(pid,dk(d)),0);}
+function getCarry(wk){
+  const m=new Date(wk+'T00:00:00');const pm=new Date(m);pm.setDate(m.getDate()-7);
+  const pw=wkKey(pm);const ph=S.weekHistory[pw];if(!ph)return 0;
+  const pu=wkUsedSecs(pw);const pa=ph.available||BASE;
+  return Math.min(Math.max(0,pa-pu),MAX_CARRY);
+}
+function curWk(){return wkKey(new Date());}
+function getAvail(wk){if(!S.weekHistory[wk])S.weekHistory[wk]={available:BASE+getCarry(wk)};return S.weekHistory[wk].available;}
+function curUsed(){const wk=curWk();const m=new Date(wk+'T00:00:00');return wkDaysFrom(m).reduce((a,d)=>a+S.projects.reduce((b,p)=>b+logSecs(p.id,dk(d)),0),0);}
+
+function updateTopBar(){
+  const today=new Date();const mon=getMon(today);const fri=new Date(mon);fri.setDate(mon.getDate()+4);
+  document.getElementById('sbWeek').textContent=mon.getDate()+' '+MOS[mon.getMonth()]+' – '+fri.getDate()+' '+MOS[fri.getMonth()]+' '+today.getFullYear();
+  const wk=curWk();const avail=getAvail(wk);const carry=avail-BASE;const used=curUsed();const rem=avail-used;const isOT=rem<0;
+  let ph=`<span class="pill pill-base">14h base</span>`;
+  if(carry>0)ph+=`<span class="pill pill-carry">+${fh(carry)} carried</span>`;
+  if(isOT)ph+=`<span class="pill pill-ot">${fh(Math.abs(rem))} overtime</span>`;
+  document.getElementById('sbPills').innerHTML=ph;
+  const pct=Math.min(100,Math.round(used/avail*100));
+  const fill=document.getElementById('bigFill');
+  fill.style.width=pct+'%';fill.style.background=isOT?'#E24B4A':pct>85?'#BA7517':'#1D9E75';
+  if(carry>0){const bpct=Math.round(BASE/avail*100);document.getElementById('cMark').style.cssText=`left:${bpct}%;display:block`;}
+  else document.getElementById('cMark').style.display='none';
+  document.getElementById('blLeft').textContent=fh(used)+' used';
+  document.getElementById('blRight').textContent=fh(avail)+' available';
+  document.getElementById('stCarry').textContent=carry>0?fh(carry):'0h';
+  document.getElementById('stUsed').textContent=fh(used);
+  const ll=document.getElementById('stLastL'),lv=document.getElementById('stLastV');
+  if(isOT){ll.textContent='Overtime';lv.textContent=fh(Math.abs(rem));lv.className='stat-v sv-red';}
+  else{ll.textContent='Remaining';lv.textContent=fh(rem);lv.className='stat-v'+(pct>85?' sv-amber':' sv-green');}
+  save();
+}
+
+function getWeeksList(n){
+  const weeks=[];const today=new Date();
+  for(let i=n-1;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i*7);weeks.push(wkKey(d));}
+  return weeks;
+}
+
+function renderSummary(){
+  const el=document.getElementById('summaryContent');
+  if(!S.projects.length){el.innerHTML='<div class="empty-state"><i class="ti ti-chart-bar" style="font-size:28px;display:block;margin-bottom:.5rem" aria-hidden="true"></i>Add a project to see summary data.</div>';return;}
+
+  const scope=S.sumScope;
+  const nWeeks=scope==='4w'?4:scope==='8w'?8:12;
+  const weeks=getWeeksList(nWeeks);
+
+  let totalLogged=0,totalAvail=0,totalOT=0,totalCarry=0;
+  weeks.forEach(wk=>{
+    const avail=getAvail(wk);const used=wkUsedSecs(wk);const carry=avail-BASE;
+    totalLogged+=used;totalAvail+=avail;
+    if(used>avail)totalOT+=used-avail;
+    if(carry>0)totalCarry+=carry;
+  });
+
+  let html=`<div class="sum-scope">
+    <span style="font-size:12px;color:var(--color-text-secondary);margin-right:4px">Show:</span>
+    <button class="scope-btn${scope==='4w'?' active':''}" onclick="setSumScope('4w')">4 weeks</button>
+    <button class="scope-btn${scope==='8w'?' active':''}" onclick="setSumScope('8w')">8 weeks</button>
+    <button class="scope-btn${scope==='12w'?' active':''}" onclick="setSumScope('12w')">12 weeks</button>
+  </div>`;
+
+  html+=`<div class="sum-totals">
+    <div class="sum-total-card"><div class="stc-l">Total logged</div><div class="stc-v sv-green">${fh(totalLogged)}</div></div>
+    <div class="sum-total-card"><div class="stc-l">Total available</div><div class="stc-v">${fh(totalAvail)}</div></div>
+    <div class="sum-total-card"><div class="stc-l">${totalOT>0?'Overtime':'Efficiency'}</div><div class="stc-v ${totalOT>0?'sv-red':'sv-blue'}">${totalOT>0?fh(totalOT):Math.round(totalLogged/totalAvail*100)+'%'}</div></div>
+  </div>`;
+
+  html+=`<div class="section-label">Per project — all time in scope</div>`;
+  const maxProjSecs=Math.max(...S.projects.map(p=>weeks.reduce((a,wk)=>a+wkUsedForProj(p.id,wk),0)),1);
+  html+=S.projects.map(p=>{
+    const totalP=weeks.reduce((a,wk)=>a+wkUsedForProj(p.id,wk),0);
+    const allocTotal=(p.alloc||0)*3600*nWeeks;
+    const pct=Math.min(100,Math.round(totalP/maxProjSecs*100));
+    const allocPct=allocTotal>0?Math.min(100,Math.round(totalP/allocTotal*100)):0;
+    const isOTp=totalP>allocTotal&&allocTotal>0;
+    return `<div class="proj-summary-card">
+      <div class="psc-hdr">
+        <div class="pdot" style="background:${p.color}"></div>
+        <span class="psc-name">${p.name}</span>
+        <span class="psc-total" style="color:${p.color}">${fh(totalP)}</span>
+      </div>
+      <div class="psc-bar"><div class="psc-bar-fill" style="width:${pct}%;background:${isOTp?'#E24B4A':p.color}"></div></div>
+      <div class="psc-stats">
+        <div><div class="psc-sv">${fh((p.alloc||0)*3600*nWeeks)}</div><div class="psc-sl">Total allocated</div></div>
+        <div><div class="psc-sv" style="color:${isOTp?'#A32D2D':p.color}">${fh(totalP)}</div><div class="psc-sl">Total logged</div></div>
+        <div><div class="psc-sv" style="color:${isOTp?'#A32D2D':'inherit'}">${isOTp?'+'+fh(totalP-allocTotal)+' OT':allocTotal>0?fh(Math.max(0,allocTotal-totalP))+' left':'—'}</div><div class="psc-sl">${isOTp?'Overtime':'Remaining'}</div></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  html+=`<div class="section-label" style="margin-top:1.25rem">Week by week</div>`;
+  html+=weeks.map(wk=>{
+    const m=new Date(wk+'T00:00:00');const fri=new Date(m);fri.setDate(m.getDate()+4);
+    const avail=getAvail(wk);const used=wkUsedSecs(wk);const carry=avail-BASE;
+    const isOTw=used>avail;const pct=avail>0?Math.min(100,Math.round(used/avail*100)):0;
+    const bColor=isOTw?'#E24B4A':pct>85?'#BA7517':'#1D9E75';
+    const isCurrentWk=wk===curWk();
+    const maxDay=Math.max(...S.projects.map(p=>wkUsedForProj(p.id,wk)),1);
+    const projBars=S.projects.map(p=>{
+      const ps=wkUsedForProj(p.id,wk);if(!ps)return '';
+      const bpct=Math.round(ps/Math.max(used,1)*100);
+      return `<div class="pb-row">
+        <div class="pb-dot" style="background:${p.color}"></div>
+        <span class="pb-name">${p.name}</span>
+        <div class="pb-bar-wrap"><div class="pb-bar-fill" style="width:${bpct}%;background:${p.color}"></div></div>
+        <span class="pb-val">${fh(ps)}</span>
+      </div>`;
+    }).filter(Boolean).join('');
+    return `<div class="sum-week-card" style="${isCurrentWk?'border-color:#1D9E75':'' }">
+      <div class="swc-hdr">
+        <span class="swc-range">${m.getDate()} ${MOS[m.getMonth()]} – ${fri.getDate()} ${MOS[fri.getMonth()]}${isCurrentWk?' <span style="font-size:11px;color:#0F6E56;font-weight:500">current</span>':''}</span>
+        <div class="swc-badges">
+          ${carry>0?`<span class="wk-badge wk-carry">+${fh(carry)} carry</span>`:''}
+          ${isOTw?`<span class="wk-badge wk-ot">${fh(used-avail)} OT</span>`:''}
+        </div>
+      </div>
+      <div class="swc-bar-wrap">
+        <div class="swc-bar">
+          <div class="swc-bar-fill" style="width:${pct}%;background:${bColor}"></div>
+          ${carry>0?`<div class="swc-carry-mark" style="left:${Math.round(BASE/avail*100)}%"></div>`:''}
+        </div>
+      </div>
+      <div class="swc-stats">
+        <div class="swc-stat"><div class="swc-stat-v">${fh(avail)}</div>Available</div>
+        <div class="swc-stat"><div class="swc-stat-v" style="color:#0F6E56">${fh(used)}</div>Used</div>
+        <div class="swc-stat"><div class="swc-stat-v" style="color:${isOTw?'#A32D2D':'#185FA5'}">${isOTw?'+'+fh(used-avail)+' OT':fh(Math.max(0,avail-used))}</div>${isOTw?'Overtime':'Remaining'}</div>
+        <div class="swc-stat"><div class="swc-stat-v">${pct}%</div>Utilisation</div>
+      </div>
+      ${projBars?`<div class="proj-breakdown">${projBars}</div>`:'<div style="font-size:12px;color:var(--color-text-secondary)">No hours logged</div>'}
+    </div>`;
+  }).join('');
+
+  el.innerHTML=html;
+}
+
+function setSumScope(s){S.sumScope=s;save();renderSummary();}
+
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['summary','projects','calendar','add'][i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='summary')renderSummary();
+  if(name==='projects')renderProjects();
+  if(name==='calendar')renderCalendar();
+}
+
+function addProject(){
+  const name=document.getElementById('newName').value.trim();if(!name)return;
+  const alloc=parseFloat(document.getElementById('newAlloc').value)||0;
+  const id='p'+Date.now();S.projects.push({id,name,alloc,color:selColor});save();
+  document.getElementById('newName').value='';document.getElementById('newAlloc').value='';
+  updateTopBar();switchTab('projects');
+}
+function deleteProject(pid){
+  S.projects=S.projects.filter(p=>p.id!==pid);delete S.logs[pid];delete S.timers[pid];
+  clearInterval(timerIvs[pid]);delete timerIvs[pid];save();updateTopBar();renderProjects();
+}
+function updateAlloc(pid,val){const p=S.projects.find(x=>x.id===pid);if(p){p.alloc=parseFloat(val)||0;save();renderProjects();updateTopBar();}}
+
+let timerIvs={};
+function startTimer(pid){if(S.timers[pid])return;S.timers[pid]={start:Date.now()};timerIvs[pid]=setInterval(()=>tickTimer(pid),1000);renderProjects();}
+function stopTimer(pid){
+  if(!S.timers[pid])return;clearInterval(timerIvs[pid]);delete timerIvs[pid];
+  const el=Math.floor((Date.now()-S.timers[pid].start)/1000);
+  const today=dk(new Date());if(!S.logs[pid])S.logs[pid]={};
+  S.logs[pid][today]=(S.logs[pid][today]||0)+el;delete S.timers[pid];
+  save();updateTopBar();renderProjects();
+}
+function tickTimer(pid){const t=S.timers[pid];if(!t)return;const el=document.getElementById('tmr-'+pid);if(el)el.textContent=hms(Math.floor((Date.now()-t.start)/1000));}
+function addManual(pid){
+  const h=parseFloat(document.getElementById('mh-'+pid).value)||0;const m=parseFloat(document.getElementById('mm-'+pid).value)||0;
+  const s=Math.round(h*3600+m*60);if(s<=0)return;
+  const today=dk(new Date());if(!S.logs[pid])S.logs[pid]={};S.logs[pid][today]=(S.logs[pid][today]||0)+s;
+  document.getElementById('mh-'+pid).value='';document.getElementById('mm-'+pid).value='';
+  save();updateTopBar();renderProjects();
+}
+function getProjWkUsed(pid){const wk=curWk();const m=new Date(wk+'T00:00:00');return wkDaysFrom(m).reduce((a,d)=>a+logSecs(pid,dk(d)),0);}
+
+function renderProjects(){
+  const el=document.getElementById('projList');
+  if(!S.projects.length){el.innerHTML='<div class="empty-state"><i class="ti ti-folders" style="font-size:26px;display:block;margin-bottom:.5rem" aria-hidden="true"></i>No projects yet.</div>';return;}
+  const avail=getAvail(curWk());
+  const unalloc=Math.max(0,avail-S.projects.reduce((a,p)=>a+(p.alloc||0)*3600,0));
+  el.innerHTML=S.projects.map(p=>{
+    const allocS=(p.alloc||0)*3600;const wu=getProjWkUsed(p.id);const pct=allocS>0?Math.min(100,Math.round(wu/allocS*100)):0;
+    const isOT=wu>allocS;const running=!!S.timers[p.id];const liveS=running?Math.floor((Date.now()-S.timers[p.id].start)/1000):0;
+    return `<div class="proj-card">
+      <div class="proj-hdr">
+        <div class="pdot" style="background:${p.color}"></div>
+        <span class="pname">${p.name}</span>
+        <div class="palloc-row">
+          <span style="font-size:12px;color:var(--color-text-secondary)">Week:</span>
+          <input class="palloc-inp" type="number" value="${p.alloc||0}" min="0" step="0.5" onchange="updateAlloc('${p.id}',this.value)" aria-label="Weekly allocation"/>
+          <span style="font-size:12px;color:var(--color-text-secondary)">h</span>
+          <button class="del-btn" onclick="deleteProject('${p.id}')" aria-label="Delete"><i class="ti ti-trash" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="pbar"><div class="pbar-fill" style="width:${pct}%;background:${isOT?'#E24B4A':p.color}"></div></div>
+      <div class="pmeta">
+        <div><div class="pm-v">${fh(allocS)}</div><div class="pm-l">Allocated</div></div>
+        <div><div class="pm-v" style="color:${isOT?'#A32D2D':p.color}">${fh(wu)}</div><div class="pm-l">Used this week</div></div>
+        <div><div class="pm-v" style="color:${isOT?'#A32D2D':'inherit'}">${isOT?'+'+fh(wu-allocS)+' OT':fh(Math.max(0,allocS-wu))}</div><div class="pm-l">${isOT?'Overtime':'Remaining'}</div></div>
+      </div>
+      <div class="timer-row">
+        <span id="tmr-${p.id}" class="tdisp">${hms(liveS)}</span>
+        ${running?`<button class="tbtn stop" onclick="stopTimer('${p.id}')"><i class="ti ti-player-stop" aria-hidden="true"></i> Stop</button>`:`<button class="tbtn start" onclick="startTimer('${p.id}')"><i class="ti ti-player-play" aria-hidden="true"></i> Start</button>`}
+        <span style="font-size:11px;color:var(--color-text-secondary);margin-left:auto">Today: ${fh(logSecs(p.id,dk(new Date())))}</span>
+      </div>
+      <div class="manual-row">
+        <label>Add to today:</label>
+        <input class="mini-inp" type="number" id="mh-${p.id}" placeholder="h" min="0" step="1"/>
+        <label>h</label>
+        <input class="mini-inp" type="number" id="mm-${p.id}" placeholder="m" min="0" max="59" step="1"/>
+        <label>m</label>
+        <button class="tbtn" style="padding:3px 9px;font-size:12px" onclick="addManual('${p.id}')">Add</button>
+      </div>
+    </div>`;
+  }).join('')+(unalloc>0?`<div style="font-size:12px;color:var(--color-text-secondary);padding:.4rem .1rem"><i class="ti ti-info-circle" aria-hidden="true" style="margin-right:4px"></i>${fh(unalloc)} unallocated in your weekly pool.</div>`:'');
+  S.projects.forEach(p=>{if(S.timers[p.id]&&!timerIvs[p.id])timerIvs[p.id]=setInterval(()=>tickTimer(p.id),1000);});
+}
+
+function openDayDrawer(ds){
+  S.openDay=ds;const drawer=document.getElementById('dayDrawer');
+  if(!S.projects.length){drawer.style.display='none';return;}
+  const d=new Date(ds+'T00:00:00');const label=d.getDate()+' '+MOS[d.getMonth()]+' '+d.getFullYear();
+  const rows=S.projects.map(p=>{const s=logSecs(p.id,ds);const h=Math.floor(s/3600);const m=Math.floor((s%3600)/60);
+    return `<div class="drow"><div class="ddot" style="background:${p.color}"></div><span class="dname">${p.name}</span>
+      <div style="display:flex;align-items:center;gap:4px">
+        <input class="dinp" type="number" id="dh-${p.id}" value="${h}" min="0" step="1" aria-label="${p.name} hours"/>
+        <span class="dunit">h</span>
+        <input class="dinp" type="number" id="dm-${p.id}" value="${m}" min="0" max="59" step="1" aria-label="${p.name} min"/>
+        <span class="dunit">m</span>
+      </div></div>`;}).join('');
+  drawer.innerHTML=`<div class="drawer"><div class="drawer-hdr"><span class="dtitle"><i class="ti ti-calendar-event" aria-hidden="true" style="margin-right:5px;font-size:14px"></i>${label}</span><button class="close-btn" onclick="closeDayDrawer()" aria-label="Close"><i class="ti ti-x"></i></button></div>${rows}<button class="save-btn" onclick="saveDayLogs('${ds}')"><i class="ti ti-check" aria-hidden="true"></i> Save</button></div>`;
+  drawer.style.display='block';renderCalendar();
+}
+function closeDayDrawer(){S.openDay=null;document.getElementById('dayDrawer').style.display='none';renderCalendar();}
+function saveDayLogs(ds){
+  S.projects.forEach(p=>{const h=parseFloat(document.getElementById('dh-'+p.id).value)||0;const m=parseFloat(document.getElementById('dm-'+p.id).value)||0;
+    if(!S.logs[p.id])S.logs[p.id]={};S.logs[p.id][ds]=Math.round(h*3600+m*60);});
+  save();updateTopBar();closeDayDrawer();
+}
+
+function renderCalendar(){
+  document.getElementById('calLabel').textContent=MO[S.cm]+' '+S.cy;
+  const todayStr=dk(new Date());const first=new Date(S.cy,S.cm,1);const last=new Date(S.cy,S.cm+1,0);
+  const startDow=(first.getDay()+6)%7;const dows=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let html=dows.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  const allDays=[];
+  for(let i=0;i<startDow;i++){const d=new Date(first);d.setDate(d.getDate()-(startDow-i));allDays.push({d,other:true});}
+  for(let n=1;n<=last.getDate();n++)allDays.push({d:new Date(S.cy,S.cm,n),other:false});
+  const rem=(7-((startDow+last.getDate())%7))%7;
+  for(let i=1;i<=rem;i++){const d=new Date(last);d.setDate(last.getDate()+i);allDays.push({d,other:true});}
+  const dailyGoal=S.projects.reduce((a,p)=>a+(p.alloc||0)*3600/5,0);
+  for(let i=0;i<allDays.length;i+=7){
+    const chunk=allDays.slice(i,i+7);const fr=chunk.find(x=>!x.other);
+    if(fr){
+      const wk=wkKey(fr.d);const carry=getCarry(wk);const wu=wkUsedSecs(wk);const wa=getAvail(wk);const isOT=wu>wa;
+      const wm=getMon(fr.d);
+      let bdg='';if(carry>0)bdg+=`<span class="wk-badge wk-carry">+${fh(carry)}</span>`;if(isOT)bdg+=`<span class="wk-badge wk-ot">OT</span>`;
+      html+=`<div class="wk-row-label">${wm.getDate()} ${MOS[wm.getMonth()]}${bdg}</div>`;
+    }
+    chunk.forEach(({d,other})=>{
+      const ds=dk(d);const isToday=ds===todayStr;const isOpen=ds===S.openDay;const isWE=d.getDay()===0||d.getDay()===6;
+      const chips=S.projects.map(p=>{const s=logSecs(p.id,ds);if(!s)return '';return `<div class="day-chip" style="background:${p.color}20;color:${p.color};border:0.5px solid ${p.color}40">${p.name.slice(0,6)}: ${(s/3600).toFixed(1)}h</div>`;}).join('');
+      const total=S.projects.reduce((a,p)=>a+logSecs(p.id,ds),0);
+      const pct=dailyGoal>0?Math.min(100,Math.round(total/dailyGoal*100)):0;
+      const bc=pct>=100?'#1D9E75':pct>50?'#BA7517':'#185FA5';
+      let cls='cal-day'+(other?' other':'')+(isWE?' weekend':'')+(isToday?' today':'')+(isOpen?' open':'');
+      html+=`<div class="${cls}" onclick="${other?'':("openDayDrawer('"+ds+"')")}"><div class="day-num">${d.getDate()}</div><div class="day-chips">${chips}</div>${dailyGoal>0&&total>0?`<div class="day-mini-bar"><div class="day-mini-fill" style="width:${pct}%;background:${bc}"></div></div>`:''}</div>`;
+    });
+  }
+  document.getElementById('calGrid').innerHTML=html;
+}
+
+function changeMonth(d){S.cm+=d;if(S.cm>11){S.cm=0;S.cy++;}if(S.cm<0){S.cm=11;S.cy--;}S.openDay=null;document.getElementById('dayDrawer').style.display='none';renderCalendar();}
+
+/* EXPORT CENTER SCRIPT FUNCS */
+function exportDataJson() {
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(S, null, 2));
+  const downloadAnchor = document.createElement('a');
+  const timestamp = new Date().toISOString().slice(0,10);
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", `timetracker_backup_${timestamp}.json`);
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+}
+
+function importDataJson(event) {
+  const fileReader = new FileReader();
+  const file = event.target.files[0];
+  if (!file) return;
+
+  fileReader.onload = function(e) {
+    try {
+      const importedState = JSON.parse(e.target.result);
+      if (importedState && typeof importedState === 'object' && importedState.projects) {
+        // Stop any active timers before replacing state
+        Object.keys(timerIvs).forEach(clearInterval);
+        timerIvs = {};
+        
+        S = importedState;
+        save();
+        
+        // Refresh everything
+        updateTopBar();
+        renderProjects();
+        renderCalendar();
+        if (document.getElementById('panel-summary').classList.contains('active')) renderSummary();
+        
+        alert("Backup database successfully uploaded and loaded!");
+      } else {
+        alert("Invalid database file layout context.");
+      }
+    } catch (err) {
+      alert("Error parsing backup data file.");
+    }
+  };
+  fileReader.readAsText(file);
+}
+
+function clearAllData() {
+  if (confirm("Are you sure you want to completely erase all tracking data, projects, and logs? This action cannot be undone.")) {
+    Object.keys(timerIvs).forEach(clearInterval);
+    timerIvs = {};
+    localStorage.removeItem('tt14h_v2');
+    S = {projects:[],logs:{},timers:{},weekHistory:{},cm:new Date().getMonth(),cy:new Date().getFullYear(),openDay:null,sumScope:'4w'};
+    save();
+    updateTopBar();
+    renderProjects();
+    renderCalendar();
+    if (document.getElementById('panel-summary').classList.contains('active')) renderSummary();
+  }
+}
+
+updateTopBar();renderSummary();
+setInterval(()=>{updateTopBar();if(document.getElementById('panel-summary').classList.contains('active'))renderSummary();},15000);
+</script>
+
+</body>
+</html>
